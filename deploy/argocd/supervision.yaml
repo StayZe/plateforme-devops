@@ -1,0 +1,44 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: supervision
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: 92.3.1
+    helm:
+      # Version allégée pour un portable : seuls l'operator, Prometheus et Grafana restent.
+      values: |
+        defaultRules: { create: false }
+        alertmanager: { enabled: false }
+        nodeExporter: { enabled: false }
+        kubeStateMetrics: { enabled: false }
+        kubeApiServer: { enabled: false }
+        kubelet: { enabled: false }
+        kubeControllerManager: { enabled: false }
+        coreDns: { enabled: false }
+        kubeEtcd: { enabled: false }
+        kubeScheduler: { enabled: false }
+        kubeProxy: { enabled: false }
+        grafana:
+          fullnameOverride: grafana
+          adminPassword: admin
+          sidecar: { dashboards: { enabled: true, label: grafana_dashboard, labelValue: "1", searchNamespace: ALL } }
+        prometheus:
+          prometheusSpec:
+            # lire les ServiceMonitor et PrometheusRule de tous les namespaces
+            serviceMonitorSelectorNilUsesHelmValues: false
+            ruleSelectorNilUsesHelmValues: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: supervision
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true # les CRD de Prometheus sont trop grandes pour l'apply classique
