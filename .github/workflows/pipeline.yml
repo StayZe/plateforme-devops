@@ -2,7 +2,9 @@ name: pipeline
 on:
   push:
     branches: [main]
-    paths: ["app/**"]              # seulement quand l'application change
+    paths:                         # seulement quand l'application ou le pipeline change
+      - "app/**"
+      - ".github/workflows/**"
 permissions:
   contents: write                  # pousser le commit du tag
   packages: write                  # pousser l'image dans ghcr.io
@@ -19,10 +21,17 @@ jobs:
           echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
       - uses: docker/login-action@v3
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
-      - name: Construire et pousser l'image
-        run: |
-          docker build --build-arg VERSION=$TAG -t $IMAGE:$TAG app
-          docker push $IMAGE:$TAG
+      - name: Construire l'image
+        run: docker build --build-arg VERSION=$TAG -t $IMAGE:$TAG app
+      - name: Scanner l'image (bloquant)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ env.TAG }}
+          severity: HIGH,CRITICAL      # ne bloquer que sur ce qui est grave
+          ignore-unfixed: true         # ... et que l'on peut corriger
+          exit-code: "1"               # faire échouer le pipeline
+      - name: Pousser l'image
+        run: docker push $IMAGE:$TAG
       - name: Écrire le nouveau tag dans git
         run: |
           cd deploy/overlays/dev
