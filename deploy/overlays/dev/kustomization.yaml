@@ -7,4 +7,4 @@ resources:
 images:
 - name: api
   newName: ghcr.io/stayze/plateforme-devops
-  newTag: baa7fd04
+  newTag: 1f8675ff
