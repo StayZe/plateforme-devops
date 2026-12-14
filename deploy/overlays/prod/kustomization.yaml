@@ -5,8 +5,8 @@ resources:
   - ../../base
 images:
   - name: api
-    newName: api
-    newTag: initial
+    newName: ghcr.io/stayze/plateforme-devops
+    newTag: ef580e20
 replicas:
   - name: api
     count: 2
