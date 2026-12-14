@@ -1,0 +1,13 @@
+# Dit à Prometheus de collecter /metrics sur les Services qui portent le label app: api.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: api
+spec:
+  selector:
+    matchLabels:
+      app: api
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 10s
