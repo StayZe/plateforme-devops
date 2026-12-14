@@ -8,7 +8,9 @@ permissions:
   packages: write                  # pousser l'image dans ghcr.io
 jobs:
   construire-et-deployer:
-    runs-on: ubuntu-latest
+    # Runner ARM : le cluster kind tourne sur un Mac Apple Silicon (arm64),
+    # une image construite sur un runner x86 n'y démarrerait pas.
+    runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
       - name: Calculer le tag et le nom de l'image
