@@ -1,0 +1,31 @@
+name: pipeline
+on:
+  push:
+    branches: [main]
+    paths: ["app/**"]              # seulement quand l'application change
+permissions:
+  contents: write                  # pousser le commit du tag
+  packages: write                  # pousser l'image dans ghcr.io
+jobs:
+  construire-et-deployer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Calculer le tag et le nom de l'image
+        run: |
+          echo "TAG=${GITHUB_SHA::8}" >> "$GITHUB_ENV"
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: Construire et pousser l'image
+        run: |
+          docker build --build-arg VERSION=$TAG -t $IMAGE:$TAG app
+          docker push $IMAGE:$TAG
+      - name: Écrire le nouveau tag dans git
+        run: |
+          cd deploy/overlays/dev
+          kustomize edit set image api=$IMAGE:$TAG
+          git config user.name pipeline-ci
+          git config user.email pipeline-ci@users.noreply.github.com
+          git commit -am "Déploie l'image $TAG en dev"
+          git push
